@@ -78,7 +78,7 @@ Use Python 3.10 or newer. From the repository root:
 ```bash
 python -m venv .venv
 source .venv/bin/activate        # Windows: .venv\Scripts\activate
-pip install -r requirements.txt
+pip install -r requirements-analysis.txt
 ```
 
 After downloading and preparing the Olist CSVs as described above, generate analytics and model reports:

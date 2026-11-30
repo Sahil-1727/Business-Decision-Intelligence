@@ -13,8 +13,11 @@ __pycache__/
 # Environment
 .env
 *.env
+.vercel/
 
 # OS
 .DS_Store
 models/customers_with_clusters.csv
 models/delivery_delay_predictions.csv
+.vercel
+.env*

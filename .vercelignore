@@ -1,0 +1,10 @@
+.env
+.env.*
+data/
+models/
+notebooks/
+scripts/
+src/
+tests/
+PROJECT_LEARNING_GUIDE.md
+requirements-analysis.txt
