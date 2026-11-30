@@ -8,8 +8,11 @@ from pathlib import Path
 import pandas as pd
 from sqlalchemy import create_engine, text
 from sqlalchemy.engine import make_url
+import sys
 
 ROOT=Path(__file__).resolve().parents[1]
+sys.path.insert(0,str(ROOT))
+from app.database import normalize_database_url
 FILES={"customers":"customers.csv","sellers":"sellers.csv","products":"products.csv","orders":"orders.csv","order_items":"order_items.csv","payments":"payments.csv","reviews":"reviews.csv","category_translation":"category_translation.csv"}
 TARGET_COLUMNS={
  "customers":"customer_id,customer_unique_id,customer_zip_code_prefix,customer_city,customer_state",
@@ -36,13 +39,34 @@ ANALYTICS={
  "category_review_performance":("category_reviews.csv","category,avg_review_score,review_count")}
 STAGE_RUN=uuid.uuid4().hex[:8]
 def stage_name(table): return f"_bdi_{STAGE_RUN}_{table}"
+
+def validate_load_target(url,environ=None):
+    """Keep refresh local by default; remote loads require opt-in and exact target confirmation."""
+    environ=os.environ if environ is None else environ
+    parsed=make_url(url)
+    host=parsed.host
+    database=parsed.database
+    if parsed.get_backend_name() not in ("postgres", "postgresql") or not host or not database:
+        raise SystemExit("Refresh safety guard: DATABASE_URL must identify a PostgreSQL host and database.")
+    local_hosts=("localhost","127.0.0.1","::1")
+    if host in local_hosts:
+        if database!="olist_bdi":
+            raise SystemExit("Refresh safety guard: local loads only accept database name 'olist_bdi'.")
+        return
+    target=f"{host}:{parsed.port or 5432}/{database}"
+    if (environ.get("ALLOW_REMOTE_DATABASE_LOAD","").lower()!="yes"
+            or environ.get("DATABASE_LOAD_CONFIRM_TARGET")!=target):
+        raise SystemExit(
+            "Remote database refresh is disabled by default. For an intentional load, set "
+            "ALLOW_REMOTE_DATABASE_LOAD=yes and DATABASE_LOAD_CONFIRM_TARGET to "
+            f"'{target}'."
+        )
+
 def main():
     url=os.environ.get("DATABASE_URL")
     if not url: raise SystemExit("Set DATABASE_URL before loading PostgreSQL.")
-    parsed=make_url(url)
-    if parsed.host not in ("localhost","127.0.0.1","::1") or parsed.database!="olist_bdi":
-        raise SystemExit("Refresh safety guard: loader only accepts localhost and database name 'olist_bdi'.")
-    engine=create_engine(url, pool_pre_ping=True)
+    validate_load_target(url)
+    engine=create_engine(normalize_database_url(url), pool_pre_ping=True)
     with engine.begin() as conn:
         for statement in (ROOT/"database/schema.sql").read_text().split(";"):
             if statement.strip(): conn.exec_driver_sql(statement)

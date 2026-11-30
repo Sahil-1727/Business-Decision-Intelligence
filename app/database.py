@@ -4,6 +4,7 @@ from datetime import date, datetime
 from flask import current_app
 from sqlalchemy import create_engine, text
 from sqlalchemy.exc import SQLAlchemyError
+from sqlalchemy.engine import make_url as parse_database_url
 from sqlalchemy.pool import StaticPool
 
 class DatabaseUnavailable(RuntimeError): pass
@@ -33,8 +34,16 @@ def serializable(value):
 def clean(rows):
     return [{k:serializable(v) for k,v in row.items()} for row in rows]
 
+def normalize_database_url(url):
+    """Select the installed Psycopg 3 driver for standard PostgreSQL URLs."""
+    parsed=parse_database_url(url)
+    if parsed.drivername in ("postgres", "postgresql"):
+        return parsed.set(drivername="postgresql+psycopg")
+    return parsed
+
 def make_engine(url):
     if not url: return None
-    if url.startswith("sqlite://"):
-        return create_engine(url,connect_args={"check_same_thread":False},poolclass=StaticPool)
-    return create_engine(url,pool_pre_ping=True,pool_size=5,max_overflow=2,pool_recycle=1800,connect_args={"connect_timeout":5})
+    normalized=normalize_database_url(url)
+    if normalized.get_backend_name()=="sqlite":
+        return create_engine(normalized,connect_args={"check_same_thread":False},poolclass=StaticPool)
+    return create_engine(normalized,pool_pre_ping=True,pool_size=5,max_overflow=2,pool_recycle=1800,connect_args={"connect_timeout":5})

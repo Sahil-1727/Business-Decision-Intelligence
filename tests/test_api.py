@@ -56,3 +56,16 @@ def test_postgres_failure_returns_503_without_file_fallback(tmp_path):
     response=app.test_client().get('/api/overview')
     assert response.status_code==503
     assert response.json['backend']=='postgres'
+
+def test_postgres_url_uses_installed_psycopg3_driver():
+    from app.database import normalize_database_url
+    raw="postgresql://app_user:secret@ep-example.neon.tech/appdb?sslmode=require&channel_binding=require"
+    normalized=normalize_database_url(raw)
+    assert normalized.drivername=="postgresql+psycopg"
+    assert normalized.host=="ep-example.neon.tech"
+    assert normalized.database=="appdb"
+    assert normalized.query=={"sslmode":"require","channel_binding":"require"}
+
+def test_sqlite_test_database_url_is_preserved():
+    from app.database import normalize_database_url
+    assert normalize_database_url("sqlite://").drivername=="sqlite"
