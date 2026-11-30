@@ -1,131 +1,165 @@
 # Ecommerce Intelligence
 
-A historical business intelligence application built on the Olist Brazilian e-commerce public dataset. It answers **what happened**, highlights **where to investigate**, and offers **evidence-backed next steps**. The dashboard displays monetary values in Indian rupees (INR) while preserving the source and analytical API values in Brazilian reals (BRL). This is a portfolio application, not a live or production-validated decision system.
+A full-stack business intelligence and machine learning project built on the [Olist Brazilian E-Commerce dataset](https://www.kaggle.com/datasets/olistbr/brazilian-ecommerce). It turns historical order data into a Flask API and an interactive dashboard for customer, product, revenue, seller, delivery, and review analysis.
 
-## Dataset and scope
+The dashboard is branded **Ecommerce Intelligence** and displays money in INR. The source data and API retain BRL values; the dashboard converts them at a fixed approximate rate of **1 BRL = ₹16.72**, checked on 30 Nov 2026 ([Xe mid-market rate](https://www.xe.com/en-us/currencyconverter/convert/?Amount=1&From=BRL&To=INR)). This is a presentation conversion, not a historical exchange-rate calculation. To change it, update `BRL_TO_INR` in `app/static/dashboard.js` and the matching rate badge in `app/templates/index.html`.
 
-The local raw and processed CSVs are the Olist public dataset. The observed order period is **2016-09-04 through 2018-10-17**. The application labels this historical period in the UI. Raw data is excluded from Git.
+## What the project does
 
-Analytics count only delivered orders for fulfilled sales and delivery analysis. Customer identity is `customer_unique_id`. Item prices are **product sales value**; freight is distinct, and summed payment values are shown separately. The dashboard converts BRL values using a fixed approximate mid-market rate of **1 BRL = ₹16.72** (checked 30 Nov 2026); it is a display conversion, not historical FX accounting. Raw analytics and API field names/values remain BRL. No product costs are available, so the project does not calculate profit or margins. Review scores and delivery observations are descriptive, and seller delay outcomes are not attributed to seller causation.
+- **Business dashboard:** eight sections for executive KPIs, customers, products and revenue, sellers, delivery, reviews, machine learning, and recommendations.
+- **Customer intelligence:** six rule-based RFM segments plus a K-Means comparison with cluster profiles and a PCA view. Recency and monetary scores use rank-based quintiles; frequency uses discrete scores because about 97% of customers have one delivered order.
+- **Product and revenue:** category and product sales, monthly trends, unit and price groups, and sales concentration. Product prices, freight, and payment totals remain distinct.
+- **Operations and customer voice:** order-level delivery performance, seller summaries, review distributions, category ratings, and exploratory review-comment terms.
+- **Predictive experiments:** temporally evaluated repeat purchase, delivery delay, and low review-score models. Reports include model comparisons, PR-AUC, ROC-AUC, calibration, confusion matrices, and permutation importance.
+- **Decision engine:** evidence-backed descriptive and rule-based recommendations, plus a clearly labelled retrospective delivery-model demonstration.
+- **Database option:** file-backed API by default or explicitly selected PostgreSQL mode, with server-side filtering, sorting, and pagination.
 
-**Technology:** Python, pandas, NumPy, Flask, SQLAlchemy, PostgreSQL, scikit-learn, Joblib, Plotly.js, Bootstrap, pytest, and Jupyter.
+**Stack:** Python, pandas, NumPy, scikit-learn, Flask, SQLAlchemy, PostgreSQL, HTML/CSS, Plotly.js, Bootstrap, Jupyter, Matplotlib, Seaborn, Joblib, and pytest.
 
 ## Architecture
 
 ```mermaid
 flowchart LR
-  A[Olist CSV tables] --> B[Reusable analytics pipeline]
-  B --> C[Processed analytics tables and summary]
-  C --> D[Flask JSON API]
-  D --> E[Responsive dashboard]
-  A --> F[Chronological repeat purchase experiment]
-  F --> G[Joblib pipeline and metrics]
-  A --> H[(Optional PostgreSQL source tables)]
+    A[Olist source CSVs] --> B[Preparation notebooks 01–05]
+    B --> C[Processed business tables]
+    C --> D[Analytics and ML scripts]
+    D --> E[CSV and model artifacts]
+    D --> F[(Optional PostgreSQL)]
+    E --> G[Flask JSON API]
+    F --> G
+    G --> H[Plotly dashboard]
 ```
 
-The reusable logic lives in `src/analytics/engine.py`; notebooks are educational entry points. Analytics are generated offline and served from files, so HTTP requests do not train models. PostgreSQL is optional; the Flask dashboard runs without it.
+Analytics and model training run offline. The web app loads generated outputs when it starts; requests do not train models. `DATA_BACKEND=file` reads the generated local analytics files. `DATA_BACKEND=postgres` queries PostgreSQL and returns an error if the database is unavailable; it does not silently switch to files.
 
-## Implemented modules
+## Data preparation
 
-- **Product and revenue:** product/category sales value, units, average selling price, monthly trends, partial-month growth handling, sales concentration and product unit/price segments.
-- **Delivery and seller:** order-grain delivery duration and delay, late rates by state, seller sales/review/delivery metrics, 20-order comparison threshold.
-- **Customer voice:** order-level review distribution and trend, category ratings, Portuguese-compatible exploratory word counts for review comments. Word counts are not a sentiment model.
-- **Customers:** delivered-order customer features keyed by `customer_unique_id`, percentile/discrete RFM scoring and six rule-based segments. K-Means compares K=2–6 after clipping/log scaling, measures silhouette and seed stability, and profiles clusters.
-- **Repeat purchase ML experiment:** one customer per held-out 2017-09 snapshot, 180-day next-purchase target, pre-snapshot-only features, logistic regression, random forest and histogram gradient boosting compared with a prevalence baseline. Selection, calibration and threshold choice use validation data only.
-- **Operational prediction experiments:** checkout-time late-delivery risk and order-level low-review risk use chronological splits, validation-selected/calibrated models, held-out metrics, PR curves, confusion matrices, Brier scores and permutation importance. The delivery model is historical-demo-only; dissatisfaction is exploratory-only.
-- **Decision engine:** descriptive and rule-based recommendations with priority, evidence, affected entity, action, and limitations. No financial outcome is invented.
-- **Dashboard:** branded Ecommerce Intelligence interface with executive overview, customers, products/revenue, sellers, delivery, customer voice, recommendations, and INR display conversion; charts and tables use generated local analytics outputs.
+The observed Olist order period is **4 Sep 2016–17 Oct 2018**. Raw and processed datasets are not included in this repository. Download the CSV archive from [Kaggle](https://www.kaggle.com/datasets/olistbr/brazilian-ecommerce). From the repository root, create the input folders and extract the files into `data/raw/`:
 
-## Data and methods
+```bash
+mkdir -p data/raw data/processed
+```
 
-The pipeline aggregates order payments and reviews to order grain before combination, and aggregates item prices only over delivered items. Delivery metrics use one observation per delivered order. A delivered order with missing dates is omitted from delay rates. Monthly growth excludes the first two and final boundary months because comparisons involve incomplete calendar months. Seller ranking is explicitly qualified by a 20-order minimum. Customer segments are descriptive; K-Means is not forced on this strongly single-order population.
+Then run notebooks 01–05 in order. They create the cleaned and integrated inputs under `data/processed/`.
 
-Repeat purchase target: at least one delivered order during the 180 days following a snapshot. Features use only history before the snapshot. A single 2017-09-01 held-out cohort has 21,665 customers and 1.63% prevalence. The validation-selected histogram gradient boosting model achieved test PR-AUC **0.0180**, ROC-AUC **0.521**, and precision-at-top-1% **2.76%** (1.69× prevalence); this is too weak for operational targeting. The thresholded test precision was 1.73% at 28.5% recall. The model is not recommended for targeting, and no repeat in the window does not mean confirmed churn.
+The preparation notebooks expect the original filenames, including:
 
-The K-Means solution selected K=2 (silhouette 0.729, median pairwise seed ARI 1.0). It separates a small repeat/high-spend group from the mostly single-order group; RFM segments retain the more interpretable customer labels. RFM group counts are recorded in `data/processed/analytics/customers.csv`.
+- `olist_customers_dataset.csv`
+- `olist_orders_dataset.csv`
+- `olist_order_items_dataset.csv`
+- `olist_order_payments_dataset.csv`
+- `olist_order_reviews_dataset.csv`
+- `olist_products_dataset.csv`
+- `olist_sellers_dataset.csv`
+- `olist_geolocation_dataset.csv`
+- `product_category_name_translation.csv`
 
-The checkout-time delivery model achieved test PR-AUC **0.132** versus **0.088** prevalence and ROC-AUC **0.628**, but at its validation-selected threshold it generated **29,376 false alerts** against 3,432 true alerts. This is a historical dashboard demonstration only, not a service intervention recommendation. The dissatisfaction model achieved PR-AUC **0.199** versus **0.123** prevalence, but ROC-AUC **0.599** and is marked exploratory-only. Both targets inherit limits from historical operations; review outcomes are observed only for reviewed orders. Reports in `models/` include split definitions, candidate validation results, test metrics and permutation importance. No financial benefit or causality is inferred.
+Orders, items, payments, and reviews have different row grains. The analytics pipeline aggregates them before joining so item counts do not multiply order-level payment or review values. Fulfilled-sales and delivery analysis use delivered orders. The source has no product costs, so the project reports sales value rather than profit or margin.
 
-## Database
+## Machine learning methodology and results
 
-`database/schema.sql` describes PostgreSQL source and analytical tables with keys, checks, and indexes. The app supports explicit `DATA_BACKEND=file` (default) and `DATA_BACKEND=postgres` modes. PostgreSQL mode serves API queries from the database and returns a clear 503 if unavailable; it never silently falls back to CSV. The loader intentionally accepts only a local host and a database named exactly `olist_bdi`.
+All supervised models use chronological train/validation/test splits. Repeat-purchase training uses snapshots before June 2017, validation uses June–August 2017, and test uses one 1 Sep 2017 cohort with complete 180-day outcomes. Delivery and review experiments train before Jan 2018, validate on Jan–Feb 2018, and test from Mar 2018 onward. Preprocessing is fitted on training data; model selection, calibration, and thresholds use validation data. Final figures below are from the held-out test sets.
 
-## REST API
+Repeat-purchase candidates are Logistic Regression, Random Forest, and HistGradientBoosting. Delivery and review candidates are Dummy, Logistic Regression, Random Forest, Gradient Boosting, and HistGradientBoosting.
 
-All API responses are JSON. Analytics endpoints return HTTP 503 with a setup instruction before the pipeline has generated outputs.
+| Experiment | Features available at prediction time | Selected model | Test results | Use in the app |
+|---|---|---|---|---|
+| Repeat purchase within 180 days | `order_count`, `recency_days`, `monetary_brl`, `customer_tenure_days` | HistGradientBoosting | Prevalence 1.63%; PR-AUC 0.0180 vs 0.0163 baseline; ROC-AUC 0.521; threshold precision 1.73%, recall 28.5%; top-1% precision 2.76% | Experiment only; too little lift for targeting |
+| Delivery later than estimate | `customer_state`, `seller_state`, `category`, `item_count`, `seller_count`, `product_value_brl`, `freight_brl`, `mean_weight_g`, `estimated_days`, `purchase_weekday`, `purchase_month` | Logistic Regression | Prevalence 8.77%; PR-AUC 0.132 vs 0.088 baseline; ROC-AUC 0.628; precision 9.63%, recall 91.2%; 29,376 false alerts and 3,129 true alerts | Retrospective dashboard demonstration; no automated intervention |
+| Review score 1–2 | Same 11 checkout-time features as the delivery model; review information excluded | Logistic Regression | Prevalence 12.29%; PR-AUC 0.199 vs 0.123 baseline; ROC-AUC 0.599; precision 13.5%, recall 79.6% | Exploratory only; reviews are a selective sample |
+| Customer grouping | Recency, order count, monetary value | K-Means, K=2 | Silhouette 0.729; median seed ARI 1.0 | Descriptive comparison alongside interpretable RFM labels |
 
-| Endpoint | Description |
-|---|---|
-| `GET /api/health` | Health and analytics-ready status |
-| `GET /api/overview` | Dataset period, business KPIs and recommendations |
-| `GET /api/recommendations` | Evidence, priority, action and limitations |
-| `GET /api/customers/segments` | Customer group profiles |
-| `GET /api/customers/geography` | Customer count and repeat rate by state |
-| `GET /api/customers?page=1&page_size=25&segment=...&sort=-monetary_brl` | Search/filter/sort/paginated customer rows |
-| `GET /api/customers/{customer_unique_id}` | One customer profile |
-| `GET /api/products` | Paginated product results; filters `category`, sort `sales_value_brl`, `units`, `avg_selling_price_brl` |
-| `GET /api/categories` | Paginated category performance |
-| `GET /api/revenue/monthly` | Month-level product sales value and growth |
-| `GET /api/revenue/categories/monthly` | Category sales and volume by month |
-| `GET /api/sellers` | Seller results; filter by state and performance group |
-| `GET /api/delivery` | Delivery metrics by customer state |
-| `GET /api/delivery/satisfaction` | Descriptive review scores for on-time/late orders |
-| `GET /api/reviews` | Review distribution, mean, and monthly trend |
-| `GET /api/reviews/categories` | Review score by category |
-| `GET /api/reviews/comments` | Portuguese-oriented common word counts by review score group |
-| `GET /api/ml` | Repeat-purchase experiment report |
-| `GET /api/customers/clusters` | K-Means profiles, diagnostics and PCA sample |
-| `GET /api/ml/delivery_delay` | Delivery model report |
-| `GET /api/ml/review_dissatisfaction` | Review dissatisfaction report |
+The repeat-purchase experiment uses one held-out customer cohort with complete 180-day outcomes. The delivery model predicts at checkout and excludes actual delivery outcomes. The review model is framed before review submission and excludes review score/text. These are historical experiments, not proof of future performance or business impact. A missing repeat purchase does not establish churn; correlations and feature importance do not establish causes.
 
-Paginated endpoints accept `page`, `page_size` (1–100), supported filters, and supported `sort` fields. Invalid sort fields or integer parameters return HTTP 400.
+## Run locally
 
-## Install and run locally
-
-Use Python 3.10+ and a project virtual environment. The current workspace already has its processed CSVs.
+Use Python 3.10 or newer. From the repository root:
 
 ```bash
 python -m venv .venv
-source .venv/bin/activate       # Windows: .venv\Scripts\activate
+source .venv/bin/activate        # Windows: .venv\Scripts\activate
 pip install -r requirements.txt
+```
+
+After downloading and preparing the Olist CSVs as described above, generate analytics and model reports:
+
+```bash
+cd notebooks
+jupyter notebook
+```
+
+Run notebooks 01–05 in order. Stop Jupyter with `Ctrl+C`, then return to the repository root with `cd ..`. If you already have the processed Olist CSVs, skip this notebook preparation step.
+
+Generate analytics and model reports:
+
+```bash
 python scripts/run_analytics.py
 python scripts/run_ml_experiments.py
+```
+
+Start the dashboard:
+
+```bash
 python run.py
 ```
 
-Open `http://127.0.0.1:5000`. Analytics are written under `data/processed/analytics/`; the optional experiment report and model go under `models/`. This historical dataset is intentionally not committed; place the original Olist source tables under `data/raw/`, then run the cleaning/integration notebooks to create expected `data/processed/*.csv` inputs before running the pipeline.
+Open <http://127.0.0.1:5000>. Stop the server with `Ctrl+C` in its terminal. Analytics are saved under `data/processed/analytics/`; model pipelines and reports are saved under `models/`.
 
-### PostgreSQL setup
+After analytics and ML reports exist, the exploratory notebooks 06–12 can be run from `notebooks/`. Notebooks 10–12 use the generated analytics/model reports.
 
-Create a local PostgreSQL database, run analytics first, then configure the URL in your shell (never commit `.env`):
+## PostgreSQL mode (optional)
+
+The default file mode needs no database. For a local PostgreSQL installation, create a database named `olist_bdi`, then configure `DATABASE_URL` in your shell. The loader accepts only localhost and that exact database name.
 
 ```bash
-export DATABASE_URL='postgresql+psycopg://user:password@localhost:5432/olist_bdi'
+createdb olist_bdi
+export DATABASE_URL='postgresql+psycopg://USER:PASSWORD@localhost:5432/olist_bdi'
+python scripts/load_database.py
+DATA_BACKEND=postgres python run.py
 ```
 
-Create a local database named `olist_bdi`, then set `DATABASE_URL` to its connection string. Run `python scripts/load_database.py` to create the schema and transactionally refresh source and analytics tables, then launch with `DATA_BACKEND=postgres python run.py`. The loader replaces data only in that named local database. Set `DATA_BACKEND=file` for the CSV backend. Never commit credentials.
+Never commit real credentials. `.env.example` contains placeholders only. The loader transactionally refreshes source and analytical tables in the local database.
 
-### Tests
+## API
+
+All routes are under `/api`; pagination supports `page` and `page_size` (maximum 100), with route-specific filters and sort fields.
+
+| Endpoint | Purpose |
+|---|---|
+| `/api/health`, `/api/overview`, `/api/recommendations` | Health, KPIs, and recommendations |
+| `/api/customers`, `/api/customers/<id>`, `/api/customers/segments`, `/api/customers/geography`, `/api/customers/clusters` | Customer records, segments, geography, and clusters |
+| `/api/products`, `/api/categories`, `/api/revenue/monthly`, `/api/revenue/categories/monthly` | Product, category, and time-series sales |
+| `/api/sellers`, `/api/delivery`, `/api/delivery/satisfaction` | Seller and delivery analysis |
+| `/api/reviews`, `/api/reviews/categories`, `/api/reviews/comments` | Review summaries and exploratory terms |
+| `/api/ml`, `/api/ml/delivery_delay`, `/api/ml/review_dissatisfaction` | Model reports and evaluation results |
+
+Monetary API fields and sort keys are in BRL (for example, `sales_value_brl`); INR conversion is applied by the dashboard.
+
+## Notebooks and code map
+
+| Path | Contents |
+|---|---|
+| `notebooks/01`–`05` | Data understanding, cleaning, integration, EDA, and feature engineering |
+| `notebooks/06` | Initial customer intelligence analysis |
+| `notebooks/07`–`08` | Product/revenue and delivery/seller/review analysis |
+| `notebooks/09` | Repeat-purchase model experiment |
+| `notebooks/10` | RFM and K-Means customer segmentation |
+| `notebooks/11`–`12` | Delivery-delay and review-dissatisfaction model reports |
+| `src/analytics/engine.py` | Reusable analytics and recommendations |
+| `src/machine_learning/` | Customer clustering and supervised model pipelines |
+| `src/decision_engine/` | Recommendation synchronization and model gating |
+| `app/` | Flask API, database access, templates, and dashboard assets |
+| `database/schema.sql`, `scripts/load_database.py` | PostgreSQL schema and guarded local loader |
+| `tests/` | Unit and API integration tests |
+
+## Verification and deployment
+
+Run the automated tests with:
 
 ```bash
 pytest -q
 ```
 
-The test suite covers analytics grain and edge cases, RFM ties, ML feature leakage, decision-engine gating, non-finite values in API JSON, file/SQLite API behavior, pagination and sorting. Final run: **13 passed**. All six original and six added notebooks were executed successfully. PostgreSQL mode was loaded into an isolated local `olist_bdi` database; all 20 API routes returned HTTP 200 and its KPI response reported 93,358 customers and 96,478 delivered orders. Visual browser E2E could not be run because the CUA browser host was unavailable in this session.
+The current suite has **13 passing tests**. The notebooks were executed, and PostgreSQL mode was smoke-tested against a local database with all 20 API routes returning HTTP 200. Browser end-to-end testing is not automated in this repository.
 
-## Notebook guide
-
-The original notebooks (`01_dataset_understanding` through `06_customer_intelligence`) are preserved. New notebooks:
-
-- `07_product_revenue_intelligence.ipynb`
-- `08_delivery_seller_review_intelligence.ipynb`
-- `09_machine_learning_experiments.ipynb`
-- `10_customer_rfm_and_kmeans.ipynb`
-- `11_delivery_delay_prediction.ipynb`
-- `12_review_dissatisfaction_prediction.ipynb`
-
-Run in order after installing dependencies and generating processed data. The newer notebooks call reusable code so notebook and application analytics share logic. Existing notebook outputs may reflect earlier calculations; re-run them after pipeline changes.
-
-## Deployment and limitations
-
-For a WSGI deployment, use the included `Procfile` and `gunicorn.conf.py`; configure `DATA_BACKEND` explicitly, provide the database URL for PostgreSQL mode, and package analytics/model artifacts through the build or persistent artifact storage. `GET /api/health` is the health check. Analytics and model training do not run during HTTP startup. No secrets are embedded and no public deployment has been performed. Frontend Bootstrap and Plotly are loaded from public CDNs. The dataset is historical, comments are predominantly Portuguese, review selection is biased, and correlation does not establish cause. Revalidate on current first-party data before operational use.
+A Gunicorn entry point and configuration are included (`run:app`, `Procfile`, `gunicorn.conf.py`). No public deployment is configured. The app requires generated analytics artifacts or a loaded database before it can display project data.
