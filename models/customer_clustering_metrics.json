@@ -1,0 +1,117 @@
+{
+  "status": "meaningful",
+  "feature_set": [
+    "recency_days",
+    "order_count",
+    "monetary_brl"
+  ],
+  "feature_diagnostics": {
+    "recency_days": {
+      "p50": 218.0,
+      "p95": 519.0,
+      "p995": 585.0,
+      "skew": 0.44743445693832734
+    },
+    "order_count": {
+      "p50": 1.0,
+      "p95": 1.0,
+      "p995": 2.0,
+      "skew": 11.09515629523933
+    },
+    "monetary_brl": {
+      "p50": 89.73,
+      "p95": 419.8089999999997,
+      "p995": 1380.0,
+      "skew": 9.746869341987285
+    }
+  },
+  "spearman_correlation": {
+    "recency_days": {
+      "recency_days": 1.0,
+      "order_count": -0.0189,
+      "monetary_brl": -0.011
+    },
+    "order_count": {
+      "recency_days": -0.0189,
+      "order_count": 1.0,
+      "monetary_brl": 0.1462
+    },
+    "monetary_brl": {
+      "recency_days": -0.011,
+      "order_count": 0.1462,
+      "monetary_brl": 1.0
+    }
+  },
+  "preprocessing": "clip each feature to training 0.5th\u201399.5th percentiles, log1p transform, standard scale; no redundant AOV feature",
+  "candidate_metrics": [
+    {
+      "k": 2,
+      "inertia": 184749.5467276809,
+      "silhouette": 0.7289141993256759,
+      "smallest_cluster_share": 0.03000278497825575,
+      "cluster_sizes": {
+        "0": 90557,
+        "1": 2801
+      }
+    },
+    {
+      "k": 3,
+      "inertia": 123284.13129970786,
+      "silhouette": 0.40920317530966427,
+      "smallest_cluster_share": 0.03000278497825575,
+      "cluster_sizes": {
+        "0": 71272,
+        "2": 19285,
+        "1": 2801
+      }
+    },
+    {
+      "k": 4,
+      "inertia": 76397.19570804595,
+      "silhouette": 0.38843353676745035,
+      "smallest_cluster_share": 0.03000278497825575,
+      "cluster_sizes": {
+        "1": 37816,
+        "0": 36783,
+        "2": 15958,
+        "3": 2801
+      }
+    },
+    {
+      "k": 5,
+      "inertia": 62247.839449695166,
+      "silhouette": 0.34814657470810123,
+      "smallest_cluster_share": 0.03000278497825575,
+      "cluster_sizes": {
+        "0": 35962,
+        "4": 25089,
+        "3": 15299,
+        "2": 14207,
+        "1": 2801
+      }
+    },
+    {
+      "k": 6,
+      "inertia": 52077.44250692136,
+      "silhouette": 0.3570055593738638,
+      "smallest_cluster_share": 0.03000278497825575,
+      "cluster_sizes": {
+        "1": 27787,
+        "3": 22685,
+        "5": 18128,
+        "0": 11833,
+        "4": 10124,
+        "2": 2801
+      }
+    }
+  ],
+  "selected_k": 2,
+  "median_pairwise_stability_ari": 1.0,
+  "stability_runs": 3,
+  "minimum_cluster_share": 0.03000278497825575,
+  "pca_explained_variance_ratio": [
+    0.3806566254426095,
+    0.32723513567986473
+  ],
+  "interpretation": "Clusters are descriptive groupings, not predicted customer behaviors. Compare to rule-based RFM before use."
+}

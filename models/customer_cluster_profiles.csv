@@ -1,0 +1,3 @@
+kmeans_cluster,customers,mean_recency_days,median_recency_days,mean_orders,median_orders,mean_spend_brl,median_spend_brl,cluster_label
+0,90557,237.48761553496692,218.0,1.0,1.0,137.95829543823226,86.96,Lower spend / one-time
+1,2801,219.2945376651196,198.0,2.1138878971795787,2.0,260.05310603355946,182.1,Repeat / higher spend

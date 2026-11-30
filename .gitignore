@@ -2,6 +2,7 @@
 data/raw/
 data/processed/
 data/
+models/repeat_purchase_snapshots.csv
 
 # Python
 __pycache__/
@@ -15,3 +16,5 @@ __pycache__/
 
 # OS
 .DS_Store
+models/customers_with_clusters.csv
+models/delivery_delay_predictions.csv

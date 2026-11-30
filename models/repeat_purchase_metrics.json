@@ -1,0 +1,172 @@
+{
+  "status": "evaluated",
+  "target": "At least one delivered order in next 180 days",
+  "observation": "All delivered order/item history strictly before snapshot date",
+  "features": [
+    "order_count",
+    "recency_days",
+    "monetary_brl",
+    "customer_tenure_days"
+  ],
+  "horizon_days": 180,
+  "train_cutoff": "before 2017-06-01",
+  "validation_cutoff": "2017-06-01 through 2017-08-31",
+  "test_cutoff": "single 2017-09-01 customer cohort; complete 180-day windows only",
+  "train_rows": 16334,
+  "validation_rows": 42283,
+  "test_rows": 21665,
+  "train_positive_rate": 0.014632055834455737,
+  "validation_metrics": {
+    "logistic_regression": {
+      "precision": 0.019443413729128015,
+      "recall": 0.39046199701937406,
+      "f1": 0.03704227343418634,
+      "roc_auc": 0.5492294474553296,
+      "pr_auc": 0.018648964635039456,
+      "confusion_matrix": [
+        [
+          28399,
+          13213
+        ],
+        [
+          409,
+          262
+        ]
+      ]
+    },
+    "random_forest": {
+      "precision": 0.026442307692307692,
+      "recall": 0.03278688524590164,
+      "f1": 0.02927478376580173,
+      "roc_auc": 0.5475821953514785,
+      "pr_auc": 0.018706874085681283,
+      "confusion_matrix": [
+        [
+          40802,
+          810
+        ],
+        [
+          649,
+          22
+        ]
+      ]
+    },
+    "hist_gradient_boosting": {
+      "precision": 0.02035490605427975,
+      "recall": 0.23248882265275708,
+      "f1": 0.03743251349730054,
+      "roc_auc": 0.5701241996712803,
+      "pr_auc": 0.02150242168711087,
+      "confusion_matrix": [
+        [
+          34104,
+          7508
+        ],
+        [
+          515,
+          156
+        ]
+      ]
+    }
+  },
+  "test_positive_rate": 0.01633971843987999,
+  "models": {
+    "logistic_regression": {
+      "precision": 0.020892151326933936,
+      "recall": 0.3135593220338983,
+      "f1": 0.039174166225516144,
+      "roc_auc": 0.541122300437932,
+      "pr_auc": 0.021590917313632073,
+      "confusion_matrix": [
+        [
+          16109,
+          5202
+        ],
+        [
+          243,
+          111
+        ]
+      ]
+    },
+    "random_forest": {
+      "precision": 0.02,
+      "recall": 0.022598870056497175,
+      "f1": 0.021220159151193633,
+      "roc_auc": 0.5042470971332011,
+      "pr_auc": 0.01651194262704857,
+      "confusion_matrix": [
+        [
+          20919,
+          392
+        ],
+        [
+          346,
+          8
+        ]
+      ]
+    },
+    "hist_gradient_boosting": {
+      "precision": 0.0,
+      "recall": 0.0,
+      "f1": 0.0,
+      "roc_auc": 0.5206631836771918,
+      "pr_auc": 0.017952764529339207,
+      "confusion_matrix": [
+        [
+          21311,
+          0
+        ],
+        [
+          354,
+          0
+        ]
+      ]
+    },
+    "baseline": {
+      "precision": 0.01633971843987999,
+      "recall": 1.0,
+      "f1": 0.03215404877605704,
+      "roc_auc": 0.5,
+      "pr_auc": 0.01633971843987999,
+      "confusion_matrix": null
+    }
+  },
+  "selected_model": "hist_gradient_boosting",
+  "calibration": "Sigmoid calibration fitted on validation predictions only",
+  "selected_threshold": 0.017719953466335984,
+  "selected_test_metrics": {
+    "precision": 0.01725316023231978,
+    "recall": 0.2853107344632768,
+    "f1": 0.032538659793814435,
+    "roc_auc": 0.5206631836771918,
+    "pr_auc": 0.017952764529339207,
+    "confusion_matrix": [
+      [
+        15558,
+        5753
+      ],
+      [
+        253,
+        101
+      ]
+    ]
+  },
+  "precision_at_k": {
+    "top_1_percent": {
+      "precision_at_k": 0.027649769585253458,
+      "k": 217,
+      "lift_over_prevalence": 1.6921815199562604
+    },
+    "top_5_percent": {
+      "precision_at_k": 0.017527675276752766,
+      "k": 1084,
+      "lift_over_prevalence": 1.0727036295786687
+    },
+    "top_10_percent": {
+      "precision_at_k": 0.01707429626211352,
+      "k": 2167,
+      "lift_over_prevalence": 1.044956577736411
+    }
+  },
+  "decision_note": "Model selection, calibration, and threshold selection used validation only. Test is one snapshot cohort so each customer contributes once. Do not interpret no repeat in this window as confirmed churn."
+}
