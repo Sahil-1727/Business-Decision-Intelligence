@@ -8,6 +8,7 @@ from pathlib import Path
 import pandas as pd
 from sqlalchemy import create_engine, text
 from sqlalchemy.engine import make_url
+from dotenv import load_dotenv
 import sys
 
 ROOT=Path(__file__).resolve().parents[1]
@@ -63,6 +64,7 @@ def validate_load_target(url,environ=None):
         )
 
 def main():
+    load_dotenv(ROOT/".env", override=False)
     url=os.environ.get("DATABASE_URL")
     if not url: raise SystemExit("Set DATABASE_URL before loading PostgreSQL.")
     validate_load_target(url)
