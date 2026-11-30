@@ -152,7 +152,7 @@ Monetary API fields and sort keys are in BRL (for example, `sales_value_brl`); I
 | `database/schema.sql`, `scripts/load_database.py` | PostgreSQL schema and guarded local loader |
 | `tests/` | Unit and API integration tests |
 
-## Verification and deployment
+## Verification
 
 Run the automated tests with:
 
@@ -160,6 +160,4 @@ Run the automated tests with:
 pytest -q
 ```
 
-The current suite has **13 passing tests**. The notebooks were executed, and PostgreSQL mode was smoke-tested against a local database with all 20 API routes returning HTTP 200. Browser end-to-end testing is not automated in this repository.
-
-A Gunicorn entry point and configuration are included (`run:app`, `Procfile`, `gunicorn.conf.py`). No public deployment is configured. The app requires generated analytics artifacts or a loaded database before it can display project data.
+The current suite has **13 passing tests**. The notebooks were executed, and PostgreSQL mode was smoke-tested against a local database with all 20 API routes returning HTTP 200. The app requires generated analytics artifacts or a loaded database before it can display project data.
